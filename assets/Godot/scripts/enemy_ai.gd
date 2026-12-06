@@ -31,6 +31,7 @@ var remote_animation: StringName = &"idle"
 var remote_health := 100.0
 var dead := false
 var _death_reported := false
+var health_label: Label3D
 
 @onready var navigation_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var visual_root: Node3D = $VisualRoot
@@ -80,6 +81,7 @@ func take_damage(amount: float, hit_position: Vector3, _attacker_peer: int, head
 		return
 	var applied := amount * (data_headshot_multiplier() if headshot else 1.0)
 	health = maxf(0.0, health - applied)
+	_update_health_label(health)
 	last_known_position = hit_position
 	if target == null:
 		state = State.INVESTIGATE
@@ -284,6 +286,7 @@ func _server_attack() -> void:
 	destination += Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread)) * origin.distance_to(destination)
 	_sync_enemy_fire.rpc(origin, destination)
 	_play_enemy_fire(origin)
+	EffectsManager.spawn_tracer(origin, destination, Color(1.0, 0.42, 0.12))
 	var query := PhysicsRayQueryParameters3D.create(origin, destination, 1 | 2)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -375,6 +378,8 @@ func _set_animation(animation_name: StringName) -> void:
 func _build_visual() -> void:
 	var soldier := SOLDIER_SCENE.instantiate() as Node3D
 	soldier.scale = Vector3.ONE * 2.55
+	# Match player orientation: imported soldier asset faces +Z.
+	soldier.rotation.y = PI
 	visual_root.add_child(soldier)
 	var animations := soldier.find_children("*", "AnimationPlayer", true, false)
 	if not animations.is_empty():
@@ -390,6 +395,15 @@ func _build_visual() -> void:
 	hostile_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for mesh_node: Node in soldier.find_children("*", "MeshInstance3D", true, false):
 		(mesh_node as MeshInstance3D).material_overlay = hostile_overlay
+	health_label = Label3D.new()
+	health_label.name = "EnemyHealthLabel"
+	health_label.text = "100 HP"
+	health_label.position = Vector3(0, 2.28, 0)
+	health_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	health_label.font_size = 22
+	health_label.pixel_size = 0.004
+	health_label.modulate = Color(0.45, 1.0, 0.45)
+	add_child(health_label)
 	var label := Label3D.new()
 	label.text = "HOSTILE"
 	label.position = Vector3(0, 2.0, 0)
@@ -404,6 +418,7 @@ func _sync_replica(world_position: Vector3, yaw: float, new_health: float, new_s
 	remote_position = world_position
 	remote_yaw = yaw
 	remote_health = new_health
+	_update_health_label(new_health)
 	state = new_state
 	remote_animation = animation
 	if new_health <= 0.0:
@@ -413,13 +428,23 @@ func _sync_replica(world_position: Vector3, yaw: float, new_health: float, new_s
 @rpc("authority", "call_remote", "reliable")
 func _sync_death() -> void:
 	dead = true
+	_update_health_label(0.0)
 	state = State.DEAD
 	collision_layer = 0
 	_set_animation(&"die")
 
 @rpc("authority", "call_remote", "unreliable")
-func _sync_enemy_fire(origin: Vector3, _destination: Vector3) -> void:
+func _sync_enemy_fire(origin: Vector3, destination: Vector3) -> void:
 	_play_enemy_fire(origin)
+	EffectsManager.spawn_tracer(origin, destination, Color(1.0, 0.42, 0.12))
 
 func _play_enemy_fire(origin: Vector3) -> void:
 	EffectsManager.play_3d("res://assets/audio/rifle_shot.wav", origin, -2.0, 0.92)
+
+func _update_health_label(value: float) -> void:
+	if not is_instance_valid(health_label):
+		return
+	var percent := clampf(value / maxf(data.max_health, 1.0), 0.0, 1.0)
+	health_label.text = "HP %d%%" % roundi(percent * 100.0)
+	health_label.modulate = Color(1.0 - percent, percent, 0.12)
+	health_label.visible = value > 0.0
