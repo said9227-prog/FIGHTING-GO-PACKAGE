@@ -40,7 +40,7 @@ func format_time(seconds: float) -> String:
 	return "%02d:%02d" % [total / 60, total % 60]
 
 func apply_graphics() -> void:
-	var quality := clampi(int(SaveManager.get_setting("graphics_quality", 1)), 0, 2)
+	var quality := 0 if OS.has_feature("android") else clampi(int(SaveManager.get_setting("graphics_quality", 0)), 0, 2)
 	SaveManager.apply_all()
 	if not is_inside_tree():
 		return
@@ -53,8 +53,8 @@ func apply_graphics() -> void:
 	for node: Node in get_tree().get_nodes_in_group("quality_environment"):
 		var world := node as WorldEnvironment
 		if world and world.environment:
-			world.environment.ssao_enabled = quality >= 2
-			world.environment.glow_enabled = quality >= 1
+			world.environment.ssao_enabled = false
+			world.environment.glow_enabled = false
 	graphics_applied.emit(quality)
 
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
