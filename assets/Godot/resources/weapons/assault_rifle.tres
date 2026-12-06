@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+weapon_id = &"assault_rifle"
+display_name = "AK-47 Assault Rifle"
+slot = 0
+model_path = "res://assets/models/weapons/assault_rifle.glb"
+fire_sound_path = "res://assets/audio/rifle_shot.wav"
+damage = 27.0
+headshot_multiplier = 2.0
+rounds_per_minute = 600.0
+automatic = true
+magazine_size = 30
+starting_reserve = 150
+reload_seconds = 2.25
+range_meters = 130.0
+spread_degrees = 1.15
+recoil_pitch = 0.62
+recoil_yaw = 0.24
+pellets = 1
+muzzle_energy = 1.0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+enemy_id = &"militia_rifle"
+display_name = "Hostile Rifleman"
+max_health = 100.0
+walk_speed = 1.65
+chase_speed = 3.4
+detection_range = 25.0
+detection_angle_degrees = 112.0
+hearing_range = 18.0
+attack_range = 21.0
+preferred_range = 11.0
+attack_damage = 8.0
+attack_interval = 0.9
+attack_spread_degrees = 4.2
+investigate_seconds = 5.0
+search_seconds = 8.0
+cover_health_ratio = 0.35
+reaction_seconds = 0.35

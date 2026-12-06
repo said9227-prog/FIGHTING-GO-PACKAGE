@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+weapon_id = &"sniper_rifle"
+display_name = "M24 Sniper Rifle"
+slot = 2
+model_path = "res://assets/models/weapons/sniper_rifle.glb"
+fire_sound_path = "res://assets/audio/sniper_shot.wav"
+damage = 115.0
+headshot_multiplier = 2.5
+rounds_per_minute = 45.0
+automatic = false
+magazine_size = 5
+starting_reserve = 30
+reload_seconds = 3.2
+range_meters = 260.0
+spread_degrees = 0.16
+recoil_pitch = 1.55
+recoil_yaw = 0.16
+pellets = 1
+muzzle_energy = 1.8

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+weapon_id = &"pistol"
+display_name = "M9 Pistol"
+slot = 1
+model_path = "res://assets/models/weapons/pistol.glb"
+fire_sound_path = "res://assets/audio/pistol_shot.wav"
+damage = 34.0
+headshot_multiplier = 1.8
+rounds_per_minute = 360.0
+automatic = false
+magazine_size = 15
+starting_reserve = 75
+reload_seconds = 1.55
+range_meters = 85.0
+spread_degrees = 0.8
+recoil_pitch = 0.9
+recoil_yaw = 0.35
+pellets = 1
+muzzle_energy = 0.65
