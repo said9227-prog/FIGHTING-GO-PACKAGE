@@ -74,10 +74,10 @@ func _build_village() -> void:
 	]
 	for item: Array in buildings:
 		_add_model(str(item[0]), item[1], float(item[2]), Vector3.ONE * float(item[3]), true)
-	for x: int in range(-20, 21, 4):
+	for x: int in range(-20, 21, 8):
 		if x < -4 or x > 4:
 			_add_model("fence-fortified.glb", Vector3(x, 0, 32), 0, Vector3(4, 4, 4), true)
-	for z: int in range(-48, 33, 4):
+	for z: int in range(-48, 33, 8):
 		_add_model("fence.glb", Vector3(-29, 0, z), 90, Vector3(4, 4, 4), true)
 		_add_model("fence.glb", Vector3(29, 0, z), 90, Vector3(4, 4, 4), true)
 	var props: Array[Array] = [
@@ -89,9 +89,9 @@ func _build_village() -> void:
 	]
 	for item: Array in props:
 		_add_model(str(item[0]), item[1], 0, Vector3.ONE * float(item[2]), true)
-	for i: int in range(34):
+	for i: int in range(14):
 		var angle := float(i) * 2.39996
-		var radius := 47.0 + float(i % 5) * 6.0
+		var radius := 50.0 + float(i % 4) * 7.0
 		var model := "tree-tall.glb" if i % 3 == 0 else ("tree-autumn.glb" if i % 3 == 1 else "tree.glb")
 		_add_model(model, Vector3(cos(angle) * radius, 0, sin(angle) * radius), float(i * 31 % 360), Vector3.ONE * (2.0 + float(i % 3) * 0.25), true)
 
@@ -109,8 +109,8 @@ func _add_model(file_name: String, position: Vector3, yaw_degrees: float, model_
 	root.add_child(packed.instantiate())
 	for node: Node in root.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
-		geometry.visibility_range_end = 105.0
-		geometry.visibility_range_end_margin = 10.0
+		geometry.visibility_range_end = 72.0
+		geometry.visibility_range_end_margin = 8.0
 		geometry.lod_bias = 1.15
 	if not with_collision:
 		return
