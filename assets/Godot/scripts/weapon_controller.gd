@@ -5,10 +5,10 @@ extends Node
 signal ammo_changed(slot: int, magazine: int, reserve: int, reloading: bool)
 signal weapon_changed(slot: int, weapon_name: String)
 
-const WEAPON_RESOURCES: Array[Resource] = [
-	preload("res://resources/weapons/assault_rifle.tres"),
-	preload("res://resources/weapons/pistol.tres"),
-	preload("res://resources/weapons/sniper_rifle.tres"),
+const WEAPON_RESOURCE_PATHS: PackedStringArray = [
+	"res://resources/weapons/assault_rifle.tres",
+	"res://resources/weapons/pistol.tres",
+	"res://resources/weapons/sniper_rifle.tres",
 ]
 
 var player
@@ -35,9 +35,10 @@ var server_next_shot_ms: Dictionary = {}
 var server_reload_end_ms: Dictionary = {}
 
 func _ready() -> void:
-	for resource: Resource in WEAPON_RESOURCES:
-		var weapon := resource as WeaponData
-		if weapon:
+	for resource_path: String in WEAPON_RESOURCE_PATHS:
+		var resource: Resource = ResourceLoader.load(resource_path)
+		if resource is WeaponData:
+			var weapon := resource as WeaponData
 			weapons.append(weapon)
 			magazine.append(weapon.magazine_size)
 			reserve.append(weapon.starting_reserve)
