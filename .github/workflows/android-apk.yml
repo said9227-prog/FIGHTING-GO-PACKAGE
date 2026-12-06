@@ -125,6 +125,17 @@ jobs:
           mkdir -p build-logs
           "$GODOT_BIN" --headless --editor --path "$PROJECT_DIR" --import 2>&1 | tee build-logs/import.log
 
+      - name: Run gameplay and movement regression smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-logs
+          "$GODOT_BIN" --headless --path "$PROJECT_DIR" \
+            res://tests/runtime_smoke.tscn \
+            2>&1 | tee build-logs/runtime-smoke.log
+          grep -q 'RUNTIME_SMOKE_OK' build-logs/runtime-smoke.log
+          echo "PASS: runtime startup, player movement, camera, weapon, enemy, and mission smoke checks."
+
       - name: Export and verify signed Android APK
         shell: bash
         run: |
