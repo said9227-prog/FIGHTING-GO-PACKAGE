@@ -404,6 +404,7 @@ func _build_visual() -> void:
 	health_label.pixel_size = 0.004
 	health_label.modulate = Color(0.45, 1.0, 0.45)
 	add_child(health_label)
+	_update_health_label(health)
 	var label := Label3D.new()
 	label.text = "HOSTILE"
 	label.position = Vector3(0, 2.0, 0)
