@@ -30,6 +30,13 @@ func _run() -> void:
 		if player.animation_player:
 			_expect(player.animation_player.has_animation(&"idle"), "Idle skeletal animation imported")
 			_expect(player.animation_player.has_animation(&"walk"), "Walk skeletal animation imported")
+		# Exercise actual CharacterBody3D movement in the headless CI smoke test.
+		var spawn_position: Vector3 = player.global_position
+		Input.action_press("move_forward")
+		for frame: int in range(36):
+			await get_tree().physics_frame
+		Input.action_release("move_forward")
+		_expect(player.global_position.distance_to(spawn_position) > 0.25, "Player movement advances without physics errors")
 		player.weapon_controller.switch_slot(1)
 		_expect(player.weapon_controller.current_slot == 1, "Weapon switching works")
 		player.camera_rig.toggle_mode()
