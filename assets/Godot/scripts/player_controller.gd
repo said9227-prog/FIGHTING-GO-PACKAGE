@@ -351,6 +351,8 @@ func _build_visual_soldier() -> void:
 	var soldier := SOLDIER_SCENE.instantiate() as Node3D
 	soldier.name = "SoldierModel"
 	soldier.scale = Vector3.ONE * 2.55
+	# The source GLB faces +Z; gameplay/camera forward is Godot -Z.
+	soldier.rotation.y = PI
 	visual_root.add_child(soldier)
 	var animations := soldier.find_children("*", "AnimationPlayer", true, false)
 	if not animations.is_empty():
