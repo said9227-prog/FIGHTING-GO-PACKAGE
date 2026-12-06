@@ -17,6 +17,8 @@ var last_known_position := Vector3.ZERO
 var target_visible := false
 var state_timer := 1.0
 var perception_elapsed := 0.0
+var _repath_elapsed := 0.0
+var _last_navigation_target := Vector3(INF, INF, INF)
 var attack_cooldown := 0.0
 var sync_elapsed := 0.0
 var patrol_index := 0
@@ -63,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		return
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	perception_elapsed += delta
-	if perception_elapsed >= 0.16:
+	if perception_elapsed >= 0.32:
 		perception_elapsed = 0.0
 		_update_perception()
 	_run_state(delta)
@@ -289,7 +291,13 @@ func _server_attack() -> void:
 		NetworkManager.server_apply_damage(target.peer_id, data.attack_damage, "enemy")
 
 func _move_to(destination: Vector3, speed: float, delta: float) -> void:
-	navigation_agent.target_position = destination
+	# Avoid rebuilding every AI path on every physics tick. Repath at a bounded rate,
+	# or when the destination has moved significantly (mobile CPU/GPU safe).
+	_repath_elapsed += delta
+	if _repath_elapsed >= 0.30 or _last_navigation_target.distance_to(destination) > 1.25:
+		navigation_agent.target_position = destination
+		_last_navigation_target = destination
+		_repath_elapsed = 0.0
 	var next_position := navigation_agent.get_next_path_position()
 	var direction := next_position - global_position
 	direction.y = 0.0
