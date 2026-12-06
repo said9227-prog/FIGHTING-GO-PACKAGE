@@ -1,8 +1,8 @@
 extends Node
 ## Pooled impact, muzzle and positional audio effects for Android.
 
-const MAX_IMPACTS := 28
-const MAX_AUDIO_3D := 18
+const MAX_IMPACTS := 10
+const MAX_AUDIO_3D := 8
 var _impact_pool: Array[GPUParticles3D] = []
 var _audio_pool: Array[AudioStreamPlayer3D] = []
 var _next_impact := 0
@@ -24,7 +24,7 @@ func _ready() -> void:
 func _build_pools() -> void:
 	for i: int in range(MAX_IMPACTS):
 		var particles := GPUParticles3D.new()
-		particles.amount = 8 if int(SaveManager.get_setting("graphics_quality", 1)) == 0 else 12
+		particles.amount = 4
 		particles.lifetime = 0.32
 		particles.one_shot = true
 		particles.explosiveness = 0.95
@@ -94,3 +94,27 @@ func play_ui_click() -> void:
 
 func stream(path: String) -> AudioStream:
 	return _streams.get(path) as AudioStream
+
+# Lightweight pooled-by-lifetime tracer; capped to avoid runaway allocations on phones.
+func spawn_tracer(start: Vector3, finish: Vector3, tint: Color = Color(1.0, 0.72, 0.2)) -> void:
+	var active := get_tree().get_nodes_in_group("bullet_tracers")
+	if active.size() >= 8:
+		active[0].queue_free()
+	var distance := start.distance_to(finish)
+	if distance < 0.25:
+		return
+	var tracer := MeshInstance3D.new()
+	tracer.add_to_group("bullet_tracers")
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.012, 0.012, minf(distance, 55.0))
+	tracer.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tracer.material_override = material
+	add_child(tracer)
+	tracer.global_position = (start + finish) * 0.5
+	tracer.look_at(finish, Vector3.UP)
+	get_tree().create_timer(0.075).timeout.connect(tracer.queue_free)
