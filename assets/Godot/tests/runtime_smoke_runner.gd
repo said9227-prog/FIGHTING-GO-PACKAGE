@@ -20,7 +20,7 @@ func _run() -> void:
 	var players: Node = gameplay.get_node_or_null("Players")
 	var enemies: Node = gameplay.get_node_or_null("Enemies")
 	_expect(players != null and players.get_child_count() == 1, "Host player was spawned")
-	_expect(enemies != null and enemies.get_child_count() == 8, "Eight enemies were spawned")
+	_expect(enemies != null and enemies.get_child_count() == 5, "Five mobile-optimized enemies were spawned")
 	var player := NetworkManager.get_player_node(1)
 	_expect(player != null, "Authoritative host player lookup works")
 	if is_instance_valid(player):
