@@ -62,6 +62,24 @@ jobs:
             "cmake;${ANDROID_CMAKE_VERSION}"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
+      - name: Create temporary Android debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/fighting-go-debug.keystore"
+          keytool -genkeypair -noprompt -v \
+            -keystore "$KEYSTORE" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          test -s "$KEYSTORE"
+          echo "PASS: temporary debug keystore generated for this test build."
+
       - name: Download Godot 4.5.1 and Android export templates
         shell: bash
         run: |
@@ -87,7 +105,7 @@ jobs:
           test -s "$TEMPLATE_DIR/android_debug.apk"
           echo "Godot Android export templates installed."
 
-      - name: Validate project and Android preset
+      - name: Validate project and signed Android preset
         shell: bash
         run: |
           set -euo pipefail
@@ -96,10 +114,9 @@ jobs:
           grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg"
           grep -q 'platform="Android"' "$PROJECT_DIR/export_presets.cfg"
           grep -q 'package/unique_name="com.alawni.fightinggo"' "$PROJECT_DIR/export_presets.cfg"
-          echo "PASS: Godot project and Android export preset found."
-          echo "Project path: $PROJECT_DIR"
-          echo "Godot version: $GODOT_VERSION"
-          echo "Target architecture: ARM64 (armeabi-v7a disabled)"
+          grep -q 'package/signed=true' "$PROJECT_DIR/export_presets.cfg"
+          echo "PASS: project and signing-enabled Android preset validated."
+          echo "Architecture: ARM64"
 
       - name: Import project resources
         shell: bash
@@ -108,7 +125,7 @@ jobs:
           mkdir -p build-logs
           "$GODOT_BIN" --headless --editor --path "$PROJECT_DIR" --import 2>&1 | tee build-logs/import.log
 
-      - name: Export Android APK
+      - name: Export and verify signed Android APK
         shell: bash
         run: |
           set -euo pipefail
@@ -121,7 +138,10 @@ jobs:
           unzip -t "$APK" > build-logs/apk-integrity.txt
           "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt" dump badging "$APK" \
             | tee build-logs/apk-badging.txt
-          echo "PASS: APK exported and ZIP integrity verified."
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --verbose "$APK" \
+            2>&1 | tee build-logs/apk-signature-verification.txt
+          grep -q 'Verified' build-logs/apk-signature-verification.txt
+          echo "PASS: APK ZIP integrity, Android package metadata, and signature verified."
           ls -lh "$APK" | tee build-logs/apk-size.txt
 
       - name: Upload APK and build logs
