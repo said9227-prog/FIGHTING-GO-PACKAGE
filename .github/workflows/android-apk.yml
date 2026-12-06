@@ -113,11 +113,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PROJECT_DIR/build" build-logs
+          APK="$GITHUB_WORKSPACE/$PROJECT_DIR/build/FIGHTING-GO.apk"
           "$GODOT_BIN" --headless --path "$PROJECT_DIR" \
-            --export-debug "Android" "$PROJECT_DIR/build/FIGHTING-GO.apk" \
+            --export-debug "Android" "$APK" \
             2>&1 | tee build-logs/build-output.log
-
-          APK="$PROJECT_DIR/build/FIGHTING-GO.apk"
           test -s "$APK"
           unzip -t "$APK" > build-logs/apk-integrity.txt
           "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt" dump badging "$APK" \
