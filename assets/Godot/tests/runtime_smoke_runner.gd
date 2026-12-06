@@ -50,7 +50,11 @@ func _run() -> void:
 			await get_tree().process_frame
 			_expect(int(MissionManager.enemies_remaining) == maxi(0, before - 1), "Host damage updates mission elimination count")
 	_expect(SaveManager.get_setting("graphics_quality", -1) in [0, 1, 2], "Saved graphics setting validates")
-	NetworkManager.close_connection(false)
+	if NetworkManager.peer:
+		NetworkManager.peer.close()
+	NetworkManager.peer = null
+	multiplayer.multiplayer_peer = null
+	NetworkManager.is_host = false
 	gameplay.queue_free()
 	await get_tree().process_frame
 	_finish()
