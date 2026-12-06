@@ -66,8 +66,8 @@ func update_weapon(delta: float) -> void:
 		fps_model.transform = kick_transform
 		fps_model.visible = player.is_multiplayer_authority() if player else true
 	if is_instance_valid(tps_model):
-		tps_model.position = Vector3(0.28, 1.08, -0.2)
-		tps_model.rotation_degrees = Vector3(-8.0, 180.0, -8.0 - visual_reload * 40.0)
+		tps_model.position = Vector3(0.12, 1.12, -0.30)
+		tps_model.rotation_degrees = Vector3(-5.0, 180.0, -4.0 - visual_reload * 28.0)
 		tps_model.visible = not (player.camera_rig.is_first_person() if player and player.camera_rig else true)
 	if muzzle_light:
 		muzzle_light.light_energy = maxf(0.0, muzzle_light.light_energy - delta * 35.0)
@@ -276,10 +276,15 @@ func _build_weapon_visuals() -> void:
 		return
 	fps_model = packed.instantiate() as Node3D
 	tps_model = packed.instantiate() as Node3D
-	fps_model.scale = Vector3.ONE * 0.85
-	tps_model.scale = Vector3.ONE * 0.9
+	fps_model.scale = Vector3.ONE * 0.72
+	tps_model.scale = Vector3.ONE * 0.78
+	# Weapon GLBs use a different forward axis; adjust both views consistently.
+	fps_model.rotation_degrees = Vector3(0, 180, 0)
+	tps_model.rotation_degrees = Vector3(0, 180, 0)
 	fps_anchor.add_child(fps_model)
 	tps_anchor.add_child(tps_model)
+	fps_model.position = Vector3(0.16, -0.17, -0.42)
+	tps_model.position = Vector3(0.12, 1.12, -0.30)
 	if muzzle_light == null:
 		muzzle_light = OmniLight3D.new()
 		muzzle_light.light_color = Color(1.0, 0.68, 0.25)
