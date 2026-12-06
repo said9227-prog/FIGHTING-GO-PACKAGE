@@ -7,8 +7,8 @@ signal settings_saved
 const SAVE_PATH := "user://fighting_go_settings.cfg"
 const SECTION := "settings"
 const DEFAULTS := {
-	"graphics_quality": 1,
-	"resolution_scale": 0.85,
+	"graphics_quality": 0,
+	"resolution_scale": 0.65,
 	"master_volume": 0.8,
 	"music_volume": 0.55,
 	"sfx_volume": 0.85,
@@ -101,7 +101,7 @@ func _apply_video() -> void:
 	var viewport := get_viewport()
 	if viewport == null:
 		return
-	viewport.scaling_3d_scale = clampf(float(values["resolution_scale"]), 0.5, 1.0)
+	viewport.scaling_3d_scale = clampf(float(values["resolution_scale"]), 0.5, 0.70)
 	match int(values["graphics_quality"]):
 		0:
 			viewport.msaa_3d = Viewport.MSAA_DISABLED
