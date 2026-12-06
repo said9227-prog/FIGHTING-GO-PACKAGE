@@ -57,7 +57,7 @@ pause={"deadzone":0.5,"events":[Object(InputEventKey,"keycode":4194305,"physical
 3d_physics/layer_4="interaction"
 
 [physics]
-common/physics_ticks_per_second=60
+common/physics_ticks_per_second=30
 3d/default_gravity=20.0
 
 [rendering]
