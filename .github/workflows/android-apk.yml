@@ -1,0 +1,132 @@
+name: FIGHTING GO - Android APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "assets/Godot/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fighting-go-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Build Android APK (Godot 4.5.1)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.5.1"
+      PROJECT_DIR: "assets/Godot"
+      ANDROID_API_LEVEL: "35"
+      ANDROID_BUILD_TOOLS: "35.0.1"
+      ANDROID_NDK_VERSION: "28.1.13356709"
+      ANDROID_CMAKE_VERSION: "3.10.2.4988404"
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android export components
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "cmdline-tools;latest" \
+            "ndk;${ANDROID_NDK_VERSION}" \
+            "cmake;${ANDROID_CMAKE_VERSION}"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Download Godot 4.5.1 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot-templates"
+          curl -fL --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+          curl -fL --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            -o "$RUNNER_TEMP/export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/export_templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cp -a "$RUNNER_TEMP/godot-templates/templates/." "$TEMPLATE_DIR/"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          echo "Godot Android export templates installed."
+
+      - name: Validate project and Android preset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$PROJECT_DIR/project.godot"
+          test -f "$PROJECT_DIR/export_presets.cfg"
+          grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg"
+          grep -q 'platform="Android"' "$PROJECT_DIR/export_presets.cfg"
+          grep -q 'package/unique_name="com.alawni.fightinggo"' "$PROJECT_DIR/export_presets.cfg"
+          echo "PASS: Godot project and Android export preset found."
+          echo "Project path: $PROJECT_DIR"
+          echo "Godot version: $GODOT_VERSION"
+          echo "Target architecture: ARM64 (armeabi-v7a disabled)"
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-logs
+          "$GODOT_BIN" --headless --editor --path "$PROJECT_DIR" --import 2>&1 | tee build-logs/import.log
+
+      - name: Export Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/build" build-logs
+          "$GODOT_BIN" --headless --path "$PROJECT_DIR" \
+            --export-debug "Android" "$PROJECT_DIR/build/FIGHTING-GO.apk" \
+            2>&1 | tee build-logs/build-output.log
+
+          APK="$PROJECT_DIR/build/FIGHTING-GO.apk"
+          test -s "$APK"
+          unzip -t "$APK" > build-logs/apk-integrity.txt
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt" dump badging "$APK" \
+            | tee build-logs/apk-badging.txt
+          echo "PASS: APK exported and ZIP integrity verified."
+          ls -lh "$APK" | tee build-logs/apk-size.txt
+
+      - name: Upload APK and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FIGHTING-GO-Android-${{ github.run_number }}
+          path: |
+            assets/Godot/build/FIGHTING-GO.apk
+            build-logs/
+          if-no-files-found: warn
+          retention-days: 14
